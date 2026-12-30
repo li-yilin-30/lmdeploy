@@ -71,14 +71,18 @@ def register(router: APIRouter, server_context) -> None:
 
         The request should be a JSON object with the following fields:
 
-        - **model** (str): model name. Available from /v1/models.
+        - **model** (str, optional): the loaded reward model. Pooling does not support adapters.
         - **input** (list[int] | list[list[int]] | str | list[str]): input text to be embed
         """
 
         async_engine = server_context.async_engine
 
         request_input = request.input
-        model_name = request.model or async_engine.model_name
+        model_name = async_engine.model_name
+        if request.model is not None and request.model != model_name:
+            return create_error_response(
+                HTTPStatus.NOT_FOUND,
+                f'The model {request.model!r} does not exist.')
 
         # Normalize all inputs to be a batch (List[List[int]])
         if isinstance(request_input, str):
